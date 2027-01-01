@@ -238,10 +238,12 @@ def update_asset(portfolio_id: int, asset_id: int, data: AssetUpdate):
     return asset
 
 
+
 @app.delete("/portfolios/{portfolio_id}/assets/{asset_id}")
 def delete_asset(portfolio_id: int, asset_id: int):
 
     portfolio = None
+
     for item in portfolios:
         if item["id"] == portfolio_id:
             portfolio = item
@@ -254,8 +256,9 @@ def delete_asset(portfolio_id: int, asset_id: int):
         )
 
     asset = None
+
     for item in assets:
-        if item["portfolio_id"] == portfolio_id and item["id"] == asset_id:
+        if item["id"] == asset_id and item["portfolio_id"] == portfolio_id:
             asset = item
             break
 
@@ -265,11 +268,25 @@ def delete_asset(portfolio_id: int, asset_id: int):
             detail="Asset not found."
         )
 
+    # Delete all transactions belonging to this asset
+    transactions[:] = [
+        item for item in transactions
+        if item["asset_id"] != asset_id
+    ]
+
+    # Delete its market-price record
+    market_prices[:] = [
+        item for item in market_prices
+        if item["asset_id"] != asset_id
+    ]
+
+    # Delete the asset
     assets.remove(asset)
 
     return {
-        "message": "Asset deleted successfully"
+        "message": "Asset and all related data deleted successfully"
     }
+
 
 @app.post("/portfolios/{portfolio_id}/assets/{asset_id}/transactions")
 def add_transactions(portfolio_id:int,asset_id:int,data:TransactionCreate):
