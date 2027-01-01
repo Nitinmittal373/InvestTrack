@@ -84,22 +84,56 @@ def update_portfolio(portfolio_id : int, data:PortfolioUpdate):
     portfolio.update(updated_data)
     return portfolio
 
+
 @app.delete("/portfolios/{portfolio_id}")
-def delete_portfolio(portfolio_id : int):
-    portfolio=None
-    for item in  portfolios:
-        if item["id"]==portfolio_id:
-            portfolio=item
+def delete_portfolio(portfolio_id: int):
+
+    portfolio = None
+
+    for item in portfolios:
+        if item["id"] == portfolio_id:
+            portfolio = item
             break
+
     if portfolio is None:
         raise HTTPException(
             status_code=404,
             detail="Portfolio not found."
         )
+
+    # Get all asset IDs belonging to this portfolio
+    portfolio_asset_ids = []
+
+    for item in assets:
+        if item["portfolio_id"] == portfolio_id:
+            portfolio_asset_ids.append(item["id"])
+
+    # Delete related transactions
+    transactions[:] = [
+        item for item in transactions
+        if item["portfolio_id"] != portfolio_id
+    ]
+
+    # Delete related market prices
+    market_prices[:] = [
+        item for item in market_prices
+        if item["asset_id"] not in portfolio_asset_ids
+    ]
+
+    # Delete related assets
+    assets[:] = [
+        item for item in assets
+        if item["portfolio_id"] != portfolio_id
+    ]
+
+    # Finally, delete the portfolio
     portfolios.remove(portfolio)
+
     return {
-    "message": "Portfolio deleted successfully"
+        "message": "Portfolio and all related data deleted successfully",
+        "deleted_assets": len(portfolio_asset_ids)
     }
+
 
 @app.post("/portfolios/{portfolio_id}/assets")
 def add_asset(portfolio_id: int, data: AssetCreate):
